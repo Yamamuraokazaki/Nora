@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate static app
-        run: node --check site/app.js
+        run: node --check site/app.js && node --check site/story.js && node tests/story.test.cjs && node tests/app.test.cjs
       - name: Check deployment configuration
         id: config
         env:

@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'), S=require('../site/story.js');
+const old={messages:[{role:'assistant',text:'old',at:1}],memory:'A fact',journal:'Entry',wall:'data:image/png;base64,AA=='};
+const d=S.migrate(null,old,100);assert.equal(d.archive[0].messages[0].text,'old');assert.equal(d.archive[0].memory,'A fact');assert.equal(d.wall,old.wall);assert.equal(d.hotline.length,0);assert.equal(d.unlocked,false);
+const flags={messages:['We could talk as friends sometime.'],offer_contact:true,support_concluded:true,mutual_comfort:true,in_distress:false,memory_add:'Likes tea',journal_add:'Shared a book title',milestone_add:'Shared a joke',thread_note:'Book exchange'};
+const r=S.parseReply(JSON.stringify(flags));S.record(d,r,'hotline','reply');assert.equal(d.offer,true);assert.equal(d.memory[0],'Likes tea');assert.equal(d.journal.length,1);
+S.record(d,{...r,in_distress:true},'hotline','reply');assert.equal(d.offer,false);S.record(d,r,'personal','checkin');assert.equal(d.offer,false);
+S.record(d,{...r,support_concluded:false},'hotline','reply');assert.equal(d.offer,false);
+assert.throws(()=>S.parseReply('not json'));assert.equal(S.parseReply('{"messages":[]}').messages.length,0);
+const now=new Date(2027,0,1,13).getTime();assert.equal(S.eligible(d,now),false);d.unlocked=true;d.lastCheck=now-5*3600000;assert.equal(S.eligible(d,now),true);d.checkAttempt=now;assert.equal(S.eligible(d,now),false);
+assert.match(S.context(d,'personal','reply',now),/Likes tea/);assert.match(S.context(d,'personal','reply',now),/short, softly tousled dark brown hair/);
+assert.deepEqual(S.migrate(JSON.parse(JSON.stringify(d)),old,now).archive,d.archive);
+console.log('Story logic, migration, memory, offer guards, and check-in eligibility passed.');
