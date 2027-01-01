@@ -1,0 +1,9 @@
+{
+  "name": "nora",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./site"
+  }
+}
