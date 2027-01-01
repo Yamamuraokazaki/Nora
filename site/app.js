@@ -1,7 +1,10 @@
 'use strict';
 const $=id=>document.getElementById(id), S=NoraStory, TITLE='Suicide Hotline // いのちの電話';
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-let data=S.migrate(read(S.KEY),read(S.LEGACY)),channel='hotline',screen='home',key='',busy=false,settingsReturn='home',drafts={hotline:'',personal:''};
+const KEY_STORAGE='nora.ai.openrouter.v1';
+function savedKey(){try{return localStorage.getItem(KEY_STORAGE)||''}catch{return ''}}
+function saveKey(value){try{if(value)localStorage.setItem(KEY_STORAGE,value);else localStorage.removeItem(KEY_STORAGE);return true}catch{return false}}
+let data=S.migrate(read(S.KEY),read(S.LEGACY)),channel='hotline',screen='home',key=savedKey(),busy=false,settingsReturn='home',drafts={hotline:'',personal:''};
 const assets={hotline:'assets/hotline-reference.webp',personal:'assets/nora-reference.webp'};
 const label=c=>c==='hotline'?TITLE:'Nora';
 function notice(s=''){$('notice').textContent=s;$('notice').hidden=!s}
@@ -20,9 +23,10 @@ function render(){const t=$('thread');t.replaceChildren();let day='';for(const m
  $('offer').hidden=channel!=='hotline'||!data.offer||data.unlocked;$('typing').hidden=!(busy&&activeChannel===channel);scrollEnd()}
 function wallpaper(){const w=data.wall;document.documentElement.style.setProperty('--wall-image',typeof w==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/i.test(w)?'linear-gradient(#0003,#0003),url("'+w+'")':'none')}
 function updateComposer(){$('send').disabled=busy||!$('message').value.trim();$('message').style.height='auto';$('message').style.height=Math.min(115,$('message').scrollHeight)+'px'}
-function showSettings(){settingsReturn=screen;$('connection-status').textContent=key?'AI connected for this session.':'AI not connected. The opening is available; connect to continue live conversation.';$('journal').value=data.journal.join('\n\n');$('milestones').value=data.milestones.join('\n\n');$('archive-status').textContent=data.archive.length?data.archive.length+' previous conversation archive(s) preserved.':'No previous archived conversation.';$('view-archive').hidden=!data.archive.length;$('archive-view').hidden=true;notificationStatus();$('sheet').showModal()}
+function showSettings(){settingsReturn=screen;$('connection-status').textContent=key?'API key ready. Verified when a reply succeeds.':'AI not connected. The opening is available; connect to continue live conversation.';$('journal').value=data.journal.join('\n\n');$('milestones').value=data.milestones.join('\n\n');$('archive-status').textContent=data.archive.length?data.archive.length+' previous conversation archive(s) preserved.':'No previous archived conversation.';$('view-archive').hidden=!data.archive.length;$('archive-view').hidden=true;notificationStatus();$('sheet').showModal()}
 $('home-settings').onclick=showSettings;$('card-settings').onclick=showSettings;$('close').onclick=()=>$('sheet').close();$('contact-back').onclick=()=>show('home');$('chat-back').onclick=()=>{drafts[channel]=$('message').value;show('home')};$('profile').onclick=()=>{drafts[channel]=$('message').value;openCard(channel)};$('open-chat').onclick=openChat;
-$('connect').onclick=()=>{key=$('key').value.trim();$('key').value='';$('connection-status').textContent=key?'Key loaded (verified on first AI reply).':'AI not connected';if(key){$('sheet').close();notice();checkIn()}};
+$('connect').onclick=()=>{const value=$('key').value.trim();if(!value){$('connection-status').textContent='Enter a key, or leave the existing connection unchanged.';return}key=value;$('key').value='';if(!saveKey(key)){$('connection-status').textContent='Key connected for this session only: browser storage is unavailable.';return}$('connection-status').textContent='Key saved on this device; verified on first AI reply.';$('sheet').close();notice();checkIn()};
+$('disconnect').onclick=()=>{if(busy){$('connection-status').textContent='Wait until the current AI reply finishes.';return}key='';$('key').value='';$('connection-status').textContent=saveKey('')?'AI key removed from this device.':'Could not clear browser storage. Remove website data to forget the saved key.'};
 $('wallpaper').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!['image/png','image/jpeg','image/webp','image/gif'].includes(f.type)||f.size>1500000){alert('Choose a PNG, JPEG, WebP or GIF photo under 1.5 MB.');return}const r=new FileReader();r.onload=()=>{const prev=data.wall;data.wall=r.result;if(!persist()){data.wall=prev;alert('Not enough browser storage.')}wallpaper()};r.readAsDataURL(f)};
 $('reset-wall').onclick=()=>{data.wall='';persist();wallpaper()};
 $('view-archive').onclick=()=>{const v=$('archive-view');v.hidden=!v.hidden;if(!v.hidden)v.textContent=data.archive.map(a=>a.messages.map(m=>(m.role==='user'?'You':'Nora')+': '+m.text).join('\n\n')+(a.memory?'\n\nMemory:\n'+a.memory:'')+(a.journal?'\n\nJournal:\n'+a.journal:'')).join('\n\n———\n\n')};
